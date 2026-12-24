@@ -11,7 +11,7 @@ jobs:
           java-version: '17'
       - name: AIR SDK
         run: |
-          curl -L --retry 3 -o air.zip "https://airsdk.harman.com/api/versions/33.1.1.744/sdks/AIRSDK_Linux.zip?license=accepted" || true
+          curl -L --retry 3 -o air.zip "https://airsdk.wxlift.com/api/versions/33.1.1.744/sdks/AIRSDK_Linux.zip?license=accepted" || true
           unzip -t air.zip >/dev/null 2>&1 || curl -L -o air.zip "https://web.archive.org/web/2020id_/https://fpdownload.macromedia.com/air/win/download/32.0/AdobeAIRSDK.zip"
           mkdir airsdk && unzip -q air.zip -d airsdk
           ls airsdk/bin
