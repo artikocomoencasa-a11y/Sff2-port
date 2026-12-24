@@ -58,7 +58,7 @@ jobs:
         run: |
           ./airsdk/bin/adt -certificate -cn SSF2 2048-RSA cert.p12 ssf2port
           cd app
-          ../airsdk/bin/adt -package -target apk-captive-runtime -arch armv8 -storetype pkcs12 -keystore ../cert.p12 -storepass ssf2port ../SSF2.apk ../app.xml .
+          ../airsdk/bin/adt -package -target apk-captive-runtime -arch armv7 -storetype pkcs12 -keystore ../cert.p12 -storepass ssf2port ../SSF2.apk ../app.xml .
           cd ..
           ls -lh SSF2.apk
       - uses: actions/upload-artifact@v4
