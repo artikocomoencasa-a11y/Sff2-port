@@ -1,0 +1,64 @@
+name: Build SSF2 APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: AIR SDK
+        run: |
+          curl -L -o air.zip "https://airsdk.harman.com/api/download/33.1.1.744/AIRSDK_Linux.zip"
+          mkdir airsdk && unzip -q air.zip -d airsdk
+          chmod +x airsdk/bin/adt || true
+          ls airsdk/bin
+      - name: SSF2
+        run: |
+          curl -L -o ssf2.zip "https://cdn.supersmashflash.com/ssf2/downloads/3f49792f/SSF2BetaWindows.v.1.3.1.1.portable.zip"
+          mkdir game && unzip -q ssf2.zip -d game
+          find game -name "SSF2.swf"
+      - name: Preparar
+        run: |
+          SWF=$(find game -name "SSF2.swf" | head -1)
+          DIR=$(dirname "$SWF")
+          ls "$DIR"
+          mkdir app
+          cp -r "$DIR"/. app/
+          rm -f app/*.exe app/*.dll
+          cat > app.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <application xmlns="http://ns.adobe.com/air/application/33.1">
+            <id>com.port.ssf2</id>
+            <versionNumber>1.0.0</versionNumber>
+            <filename>SSF2</filename>
+            <name>SSF2 Port</name>
+            <initialWindow>
+              <content>SSF2.swf</content>
+              <aspectRatio>landscape</aspectRatio>
+              <autoOrients>false</autoOrients>
+              <fullScreen>true</fullScreen>
+              <renderMode>direct</renderMode>
+            </initialWindow>
+            <android>
+              <manifestAdditions><![CDATA[
+                <manifest>
+                  <uses-permission android:name="android.permission.INTERNET"/>
+                </manifest>
+              ]]></manifestAdditions>
+            </android>
+          </application>
+          XML
+      - name: APK
+        run: |
+          ./airsdk/bin/adt -certificate -cn SSF2 2048-RSA cert.p12 ssf2port
+          cd app
+          ../airsdk/bin/adt -package -target apk-captive-runtime -arch armv8 -storetype pkcs12 -keystore ../cert.p12 -storepass ssf2port ../SSF2.apk ../app.xml .
+          cd ..
+          ls -lh SSF2.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SSF2-APK
+          path: SSF2.apk
