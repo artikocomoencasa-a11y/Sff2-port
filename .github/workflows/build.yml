@@ -4,13 +4,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Java 8
-        run: |
-          ls /usr/lib/jvm
-          J=$(ls -d /usr/lib/jvm/*8* | head -1)
-          echo "JAVA_HOME=$J" >> $GITHUB_ENV
-          echo "$J/bin" >> $GITHUB_PATH
-          $J/bin/java -version
       - name: Descargar
         run: |
           A="https://fpdownload."
@@ -31,10 +24,19 @@ jobs:
           unzip -q ssf2.zip -d game &
           wait
           printf '#!/bin/sh\n' > airsdk/bin/adt
-          printf 'exec java -jar ' >> airsdk/bin/adt
-          printf '"$(dirname "$0")/' >> airsdk/bin/adt
+          printf 'exec java ' >> airsdk/bin/adt
+          printf -- '--add-exports ' >> airsdk/bin/adt
+          printf 'java.base/sun.security.x509=ALL-UNNAMED ' >> airsdk/bin/adt
+          printf -- '--add-exports ' >> airsdk/bin/adt
+          printf 'java.base/sun.security.pkcs=ALL-UNNAMED ' >> airsdk/bin/adt
+          printf -- '--add-exports ' >> airsdk/bin/adt
+          printf 'java.base/sun.security.util=ALL-UNNAMED ' >> airsdk/bin/adt
+          printf -- '--add-opens ' >> airsdk/bin/adt
+          printf 'java.base/sun.security.x509=ALL-UNNAMED ' >> airsdk/bin/adt
+          printf -- '-jar "$(dirname "$0")/' >> airsdk/bin/adt
           printf '../lib/adt.jar" "$@"\n' >> airsdk/bin/adt
           chmod +x airsdk/bin/adt
+          cat airsdk/bin/adt
           BT=$(ls -d $ANDROID_HOME/build-tools/* \
             | sort -V | head -1)
           for f in aapt aapt2 zipalign; do
