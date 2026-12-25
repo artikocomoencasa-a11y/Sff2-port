@@ -39,6 +39,13 @@ jobs:
               airsdk/lib/android/bin/$f \
               2>/dev/null || true
           done
+          mkdir -p airsdk/lib/android/bin/lib64
+          cp "$BT"/lib64/*.so \
+            airsdk/lib/android/bin/lib64/ \
+            2>/dev/null || true
+          cp "$BT"/lib64/*.so \
+            airsdk/lib/android/bin/ \
+            2>/dev/null || true
           chmod +x airsdk/lib/android/bin/*
           ./airsdk/bin/adt -version
           SWF=$(find game -iname "SSF2.swf" | head -1)
