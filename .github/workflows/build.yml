@@ -4,10 +4,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '8'
+      - name: Java 8
+        run: |
+          ls /usr/lib/jvm
+          J=$(ls -d /usr/lib/jvm/*8* | head -1)
+          echo "JAVA_HOME=$J" >> $GITHUB_ENV
+          echo "$J/bin" >> $GITHUB_PATH
+          $J/bin/java -version
       - name: Descargar
         run: |
           A="https://fpdownload."
@@ -73,6 +76,7 @@ jobs:
           XML
       - name: APK
         run: |
+          java -version
           ./airsdk/bin/adt -certificate \
             -cn SSF2 2048-RSA cert.p12 ssf2port
           cd app
