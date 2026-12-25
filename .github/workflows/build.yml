@@ -12,29 +12,34 @@ jobs:
           S="https://cdn.supersmashflash.com/"
           S=$S"ssf2/downloads/3f49792f/"
           S=$S"SSF2BetaWindows.v.1.3.1.1.portable.zip"
+          J="https://github.com/adoptium/"
+          J=$J"temurin8-binaries/releases/"
+          J=$J"download/jdk8u432-b06/"
+          J=$J"OpenJDK8U-jdk_x64_linux_"
+          J=$J"hotspot_8u432b06.tar.gz"
           curl -fL -o air.zip "$A" &
           curl -fL -o ssf2.zip "$S" &
+          curl -fL -o jdk8.tar.gz "$J" &
           wait
           unzip -t air.zip
           unzip -t ssf2.zip
+          tar tzf jdk8.tar.gz | head -1
       - name: Preparar
         run: |
-          mkdir airsdk game app
+          mkdir airsdk game app jdk
           unzip -q air.zip -d airsdk &
           unzip -q ssf2.zip -d game &
+          tar xzf jdk8.tar.gz -C jdk \
+            --strip-components=1 &
           wait
+          ./jdk/bin/java -version
           printf '#!/bin/sh\n' > airsdk/bin/adt
-          printf 'exec java ' >> airsdk/bin/adt
-          printf -- '--add-exports ' >> airsdk/bin/adt
-          printf 'java.base/sun.security.x509=ALL-UNNAMED ' >> airsdk/bin/adt
-          printf -- '--add-exports ' >> airsdk/bin/adt
-          printf 'java.base/sun.security.pkcs=ALL-UNNAMED ' >> airsdk/bin/adt
-          printf -- '--add-exports ' >> airsdk/bin/adt
-          printf 'java.base/sun.security.util=ALL-UNNAMED ' >> airsdk/bin/adt
-          printf -- '--add-opens ' >> airsdk/bin/adt
-          printf 'java.base/sun.security.x509=ALL-UNNAMED ' >> airsdk/bin/adt
-          printf -- '-jar "$(dirname "$0")/' >> airsdk/bin/adt
-          printf '../lib/adt.jar" "$@"\n' >> airsdk/bin/adt
+          printf "exec $PWD/jdk/bin/java " \
+            >> airsdk/bin/adt
+          printf -- '-jar "$(dirname "$0")/' \
+            >> airsdk/bin/adt
+          printf '../lib/adt.jar" "$@"\n' \
+            >> airsdk/bin/adt
           chmod +x airsdk/bin/adt
           cat airsdk/bin/adt
           BT=$(ls -d $ANDROID_HOME/build-tools/* \
@@ -78,7 +83,7 @@ jobs:
           XML
       - name: APK
         run: |
-          java -version
+          ./jdk/bin/java -version
           ./airsdk/bin/adt -certificate \
             -cn SSF2 2048-RSA cert.p12 ssf2port
           cd app
