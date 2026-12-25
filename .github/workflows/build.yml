@@ -1,6 +1,5 @@
 name: Build SSF2 APK
-on:
-  workflow_dispatch:
+on: workflow_dispatch
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -9,72 +8,75 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: actions/cache@v4
-        with:
-          path: |
-            air.zip
-            ssf2.zip
-          key: ssf2-port-v4
-      - name: AIR SDK
+      - name: Descargar
         run: |
-          if ! unzip -t air.zip >/dev/null 2>&1; then
-            curl -fL --retry 3 -o air.zip "https://fpdownload.macromedia.com/air/win/download/32.0/AdobeAIRSDK.zip" || curl -fL --retry 3 -o air.zip "https://airdownload.adobe.com/air/win/download/32.0/AdobeAIRSDK.zip" || curl -fL -o air.zip "https://web.archive.org/web/2020id_/https://fpdownload.macromedia.com/air/win/download/32.0/AdobeAIRSDK.zip"
-          fi
+          A="https://fpdownload."
+          A=$A"macromedia.com/air/win/"
+          A=$A"download/32.0/AdobeAIRSDK.zip"
+          S="https://cdn.supersmashflash.com/"
+          S=$S"ssf2/downloads/3f49792f/"
+          S=$S"SSF2BetaWindows.v.1.3.1.1.portable.zip"
+          curl -fL -o air.zip "$A" &
+          curl -fL -o ssf2.zip "$S" &
+          wait
           unzip -t air.zip
-          rm -rf airsdk && mkdir airsdk && unzip -q air.zip -d airsdk
-          if [ ! -f airsdk/bin/adt ]; then printf '#!/bin/sh\nexec java -jar "$(dirname "$0")/../lib/adt.jar" "$@"\n' > airsdk/bin/adt; fi
-          chmod +x airsdk/bin/adt
-          ./airsdk/bin/adt -version
-      - name: SSF2
-        run: |
-          if ! unzip -t ssf2.zip >/dev/null 2>&1; then
-            curl -fL --retry 3 -o ssf2.zip "https://cdn.supersmashflash.com/ssf2/downloads/3f49792f/SSF2BetaWindows.v.1.3.1.1.portable.zip"
-          fi
           unzip -t ssf2.zip
-          rm -rf game && mkdir game && unzip -q ssf2.zip -d game
-          find game -name "SSF2.swf"
       - name: Preparar
         run: |
-          SWF=$(find game -name "SSF2.swf" | head -1)
-          test -n "$SWF"
-          DIR=$(dirname "$SWF")
-          rm -rf app && mkdir app
-          cp -r "$DIR"/. app/
-          rm -f app/*.exe app/*.dll app/mimetype
+          mkdir airsdk game app
+          unzip -q air.zip -d airsdk &
+          unzip -q ssf2.zip -d game &
+          wait
+          printf '#!/bin/sh\n' > airsdk/bin/adt
+          printf 'exec java -jar ' >> airsdk/bin/adt
+          printf '"$(dirname "$0")/' >> airsdk/bin/adt
+          printf '../lib/adt.jar" "$@"\n' >> airsdk/bin/adt
+          chmod +x airsdk/bin/adt
+          BT=$(ls -d $ANDROID_HOME/build-tools/* \
+            | sort -V | head -1)
+          for f in aapt aapt2 zipalign; do
+            cp "$BT/$f" \
+              airsdk/lib/android/bin/$f \
+              2>/dev/null || true
+          done
+          chmod +x airsdk/lib/android/bin/*
+          ./airsdk/bin/adt -version
+          SWF=$(find game -iname "SSF2.swf" | head -1)
+          cp -r "$(dirname "$SWF")"/. app/
           rm -rf app/META-INF
-          ls -la app
+          rm -f app/*.exe app/*.dll app/mimetype
+          ls app
+      - name: app.xml
+        run: |
           cat > app.xml <<'XML'
           <?xml version="1.0" encoding="utf-8"?>
-          <application xmlns="http://ns.adobe.com/air/application/32.0">
-            <id>com.port.ssf2</id>
-            <versionNumber>1.0.0</versionNumber>
-            <filename>SSF2</filename>
-            <name>SSF2 Port</name>
-            <initialWindow>
-              <content>SSF2.swf</content>
-              <aspectRatio>landscape</aspectRatio>
-              <autoOrients>false</autoOrients>
-              <fullScreen>true</fullScreen>
-              <renderMode>direct</renderMode>
-            </initialWindow>
-            <android>
-              <manifestAdditions><![CDATA[
-                <manifest>
-                  <uses-permission android:name="android.permission.INTERNET"/>
-                </manifest>
-              ]]></manifestAdditions>
-            </android>
+          <application
+            xmlns="http://ns.adobe.com/air/application/32.0">
+          <id>com.port.ssf2</id>
+          <versionNumber>1.0.0</versionNumber>
+          <filename>SSF2</filename>
+          <name>SSF2 Port</name>
+          <initialWindow>
+          <content>SSF2.swf</content>
+          <aspectRatio>landscape</aspectRatio>
+          <fullScreen>true</fullScreen>
+          <renderMode>direct</renderMode>
+          </initialWindow>
           </application>
           XML
       - name: APK
         run: |
-          ./airsdk/bin/adt -certificate -cn SSF2 2048-RSA cert.p12 ssf2port
+          ./airsdk/bin/adt -certificate \
+            -cn SSF2 2048-RSA cert.p12 ssf2port
           cd app
-          ../airsdk/bin/adt -package -target apk-captive-runtime -arch armv7 -storetype pkcs12 -keystore ../cert.p12 -storepass ssf2port ../SSF2.apk ../app.xml .
-          cd ..
-          ls -lh SSF2.apk
+          ../airsdk/bin/adt -package \
+            -target apk-captive-runtime \
+            -arch armv7 -storetype pkcs12 \
+            -keystore ../cert.p12 \
+            -storepass ssf2port \
+            ../SSF2.apk ../app.xml .
+          ls -lh ../SSF2.apk
       - uses: actions/upload-artifact@v4
         with:
           name: SSF2-APK
           path: SSF2.apk
-          if-no-files-found: error
